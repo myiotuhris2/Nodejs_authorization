@@ -6,6 +6,8 @@ const session=require('express-session')
 const mongoose=require('mongoose')
 const MongoDBStore=require('connect-mongodb-session')(session)//a function which should execute to which you pass session
 const errorController = require('./controllers/error');
+const csrf=require('csurf')
+const flash=require('connect-flash')
 
 const app = express();
 //const mongoConnect=require('./util/database').mongoConnect
@@ -29,6 +31,10 @@ app.use(session({secret:'my secret',resave:false,saveUninitialized:false,store:s
 //improves performance
 //no session gets saved for a request where it does not need to be saved
 //cookie can also be configured cookie:{}
+
+const csrfProtection=csrf()
+app.use(csrfProtection)
+app.use(flash())
 // app.use((req,res,next)=>{//this middleware execs on every incoming reqs before our route handles it
 //     //so data is stored in same request cycle in our route handlers controllers
 //     User.findById("6a2fa43184a464fc29f0a219").then(user=>{
@@ -47,6 +53,13 @@ app.use((req,res,next)=>{
     }).catch(err=>console.log(err))
 })
 
+app.use((req,res,next)=>{
+    res.locals.isAuthenticated=req.session.isLoggedIn
+    res.locals.csrfToken=req.csrfToken()
+    next()
+})
+
+
 app.use('/admin', adminRoutes);
 app.use(shopRoutes);
 app.use(authRoutes)
@@ -55,16 +68,16 @@ app.use(errorController.get404);
 mongoose.connect('mongodb+srv://sarkartrisha200_db_user:iSDaFHcqvBktUSpw@cluster0.dlu2ota.mongodb.net/shop?appName=Cluster0')
 .then(result=>{
     console.log('Connected')
-    User.findOne().then(user=>{
-        if(!user){
-        const user=new User({
-        name:'Max',
-        email:'max@test.com',
-        cart:[]
-    })
-    user.save()
-    }
-    })
+    // User.findOne().then(user=>{
+    //     if(!user){
+    //     const user=new User({
+    //     name:'Max',
+    //     email:'max@test.com',
+    //     cart:[]
+    // })
+    // user.save()
+    // }
+    // })
     app.listen(3000);
 })
 .catch(error=>
